@@ -1,4 +1,8 @@
-SPR files are used within Project DIVA games to manage a collection of texture atlases and the individual images within them, called SCRs. Within Project Mirai these exclusively use single-texture [CTPK files](https://3dbrew.org/wiki/CTPK), a well documented format shared among many 3DS games.
+SPR files are used within Project DIVA games to manage a collection of texture atlases and the individual sub-textures within them, called SCRs. Within Project Mirai these exclusively use single-texture [CTPK files](https://3dbrew.org/wiki/CTPK), a well documented format shared among many 3DS games.
+
+# Name
+
+SPR likely stands for **SPR**ite sheet, while it's unclear what SCR stands for. Possibly **S**prite **C**oordinate **R**egion?
 
 # Header
 
@@ -14,12 +18,18 @@ SPR files are used within Project DIVA games to manage a collection of texture a
 
 # CTPK
 
+CTPKs are in the standard format described [here](https://3dbrew.org/wiki/CTPK), except for the `0x4` bytes before the signature which are used as an end-relative pointer to the next CTPK in the array.
+
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | End-relative pointer to next CTPK |
 | `0x4` | `???` | CTPK file |
 
+Note that CTPK files within Project Mirai only ever have one texture, so this detail can be used to simplify a Mirai-exclusive CTPK reader.
+
 # SCR
+
+SCRs are used to define named sub-textures within a single [CTPK](#ctpk), creating a texture atlas.
 
 | Offset | Length | Description |
 | --- | --- | --- |
@@ -33,6 +43,8 @@ SPR files are used within Project DIVA games to manage a collection of texture a
 | `0x5a` | `0x2` | Top left V coordinate in pixels (top-left origin) |
 | `0x5c` | `0x2` | Width in pixels |
 | `0x5e` | `0x2` | Height in pixels |
+
+Note that although UV coordinates are provided, they use a top-left origin, which is opposite to OpenGL's bottom-left origin.
 
 # Allocated String
 
