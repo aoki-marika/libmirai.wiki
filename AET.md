@@ -92,12 +92,14 @@ Contents Types are used to define what a single [Node](#node) does, whether it b
 
 ## Node Children
 
-[Nodes](#node) can contain children, in which case they use their parent's [Properties](#node-properties) as their base. For example, if a child has an X position of `50`, and the parent has an X position of `25`, then the child would be drawn at X position `75`.
+[Nodes](#node) can contain children, in which case they use their parent's [Properties](#node-properties) as their base. For example, if a child has an opacity of `0.5`, and the parent has an opacity of `0.5`, then the child would be drawn at opacity `0.25`.
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Number of child [Nodes](#node) |
 | `0x4` | `0x4` | Child [Nodes](#node) array pointer |
+
+Children are drawn above their parent, and an array of children are drawn front to back (last child is drawn first.) Child positions are relative to their parent's origin, and scale is relative to their parent's scale.
 
 ## Node Properties
 
@@ -123,6 +125,8 @@ Node Properties are used to define the different properties of a [Node](#node), 
 | `0x3c` | `0x4` | Number of opacity values | 
 | `0x40` | `0x4` | Opacity values array pointer |
 | `0x44` | `0x4` | Unknown pointer, sometimes `0x00000000` |
+
+**Note that the position properties do not scale with the scale properties, but the origin properties do.**
 
 The values within a single property's array can vary depending on the length:
  - **One item**: The only value in the array is the final value of the property.
