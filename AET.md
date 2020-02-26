@@ -30,9 +30,9 @@ Scenes are used to define a single, self-contained scene graph, such as a help s
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Unknown float, typically `0` |
-| `0x4` | `0x4` | Unknown float, typically whole numbers in the high thousands on more complex AETs, smaller on less complex |
-| `0x8` | `0x4` | Unknown float, typically `30` (framerate related?) |
+| `0x0` | `0x4` | Animation timeline start frame number |
+| `0x4` | `0x4` | Animation timeline end frame number |
+| `0x8` | `0x4` | Animation timeline frame rate |
 | `0xc` | `0x4` | Unknown float, typically `0` |
 | `0x10` | `0x4` | Width, in pixels |
 | `0x14` | `0x4` | Height, in pixels |
@@ -51,6 +51,8 @@ Scenes are used to define a single, self-contained scene graph, such as a help s
     - `240` (3DS top and bottom screen height)
     - `720` (exclusive to PV lines)
 
+The animation timeline start and end frame numbers are used to describe the entire timeline of the Scene, of which [Nodes](#node) within the Scene then place their individual timelines on.
+
 # Node Group
 
 Node Groups are used to group [Nodes](#node) at the root of a [Scene](#scene).
@@ -67,10 +69,10 @@ Nodes are used to define the [scene graph](https://en.wikipedia.org/wiki/Scene_g
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Name pointer |
-| `0x4` | `0x4` | Unknown float, small whole numbers, typically `0.0` |
-| `0x8` | `0x4` | Unknown float, small whole numbers, never `0.0` |
+| `0x4` | `0x4` | Animation timeline start frame number |
+| `0x8` | `0x4` | Animation timeline end frame number |
 | `0xc` | `0x4` | Unknown float, whole numbers, typically `0.0` |
-| `0x10` | `0x4` | Unknown float, ranges from `0.833333` to `2.0`, most commonly being `1.0` |
+| `0x10` | `0x4` | Animation timeline playback speed |
 | `0x14` | `0x2` | Unknown, flags? |
 | `0x16` | `0x1` | Unknown, only ever `0x02` and `0x03` |
 | `0x17` | `0x1` | [Contents Type](#node-contents-type) |
@@ -80,6 +82,8 @@ Nodes are used to define the [scene graph](https://en.wikipedia.org/wiki/Scene_g
 | `0x24` | `0x4` | [Markers](#marker) array pointer |
 | `0x28` | `0x4` | [Properties](#node-properties) pointer |
 | `0x2c` | `0x4` | Padding |
+
+The animation timeline frame numbers are relative to the containing [Scene's](#scene) timeline, including start frame and frame rate.
 
 ## Node Contents Type
 
@@ -109,35 +113,38 @@ Node Properties are used to define the different properties of a [Node](#node), 
 | --- | --- | --- |
 | `0x0` | `0x4` | Unknown, typically `0x03000000` |
 | `0x4` | `0x4` | Number of origin X values |
-| `0x8` | `0x4` | Origin X values array pointer |
+| `0x8` | `0x4` | Origin X data array pointer |
 | `0xc` | `0x4` | Number of origin Y values |
-| `0x10` | `0x4` | Origin Y values array pointer |
+| `0x10` | `0x4` | Origin Y data array pointer |
 | `0x14` | `0x4` | Number of position X values |
-| `0x18` | `0x4` | Position X values array pointer |
+| `0x18` | `0x4` | Position X data array pointer |
 | `0x1c` | `0x4` | Number of position Y values |
-| `0x20` | `0x4` | Position Y values array pointer |
+| `0x20` | `0x4` | Position Y data array pointer |
 | `0x24` | `0x4` | Number of rotation values | 
-| `0x28` | `0x4` | Rotation values array pointer |
+| `0x28` | `0x4` | Rotation data array pointer |
 | `0x2c` | `0x4` | Number of scale X values | 
-| `0x30` | `0x4` | Scale X values array pointer |
+| `0x30` | `0x4` | Scale X data array pointer |
 | `0x34` | `0x4` | Number of scale Y values | 
-| `0x38` | `0x4` | Scale Y values array pointer |
+| `0x38` | `0x4` | Scale Y data array pointer |
 | `0x3c` | `0x4` | Number of opacity values | 
-| `0x40` | `0x4` | Opacity values array pointer |
+| `0x40` | `0x4` | Opacity data array pointer |
 | `0x44` | `0x4` | Unknown pointer, sometimes `0x00000000` |
 
 **Note that the position properties do not scale with the scale properties, but the origin properties do.**
 
-The values within a single property's array can vary depending on the length:
+The values within a single property's data array can vary depending on the length:
  - **One item**: The only value in the array is the final value of the property.
- - **More than one item**: Where `array` is a given property's array, `l` is the length of said array, and `n` is any index within it:
-    - Note that `l` is the length described before the array pointer, but in this case of there being more than one item, the array is actually three times this length.
+ - **More than one item**: Where `array` is a given property's array, `l` is the number of values within said array, and `n` is any index within it:
+    - Note that `l` is the length described before the data array pointer, but in this case of there being more than one value, the data array is actually three times this length.
+    - Note that the frame number is relative to the containing [Node's](#node) timeline.
 
 | Index | Description |
 | --- | --- |
-| `n` | Frame number at which Value N is set. |
-| `l + (n * 2)` | Value N |
-| `l + (n * 2) + 1` | Unknown N |
+| `n` | Frame number at which Value `n` is set. |
+| `l + (n * 2)` | Value `n` |
+| `l + (n * 2) + 1` | Unknown `n` |
+
+ - These are the only two cases as a property **never** has zero values.
 
 # Marker
 
@@ -166,6 +173,8 @@ A Marker is almost always named one of the following:
  - `CUTNN`: Where `N` is any two digit number, unknown, maybe masking related?
 
 The remaining markers have either empty or broken names from invalid pointers (e.g. `\211\346\226ʃM\203C\203Y` and `\210ȑO\202̃T\203F\201[\203H\210ʒU`.) It is unclear whether libmirai is reading this incorrectly, or if the names are simply broken.
+
+Note that the frame number is relative to the containing [Node's](#node) timeline.
 
 # Sprite Group
 
