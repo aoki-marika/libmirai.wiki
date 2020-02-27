@@ -130,7 +130,9 @@ Node Properties are used to define the different properties of a [Node](#node), 
 | `0x40` | `0x4` | Opacity data array pointer |
 | `0x44` | `0x4` | Unknown pointer, sometimes `0x00000000` |
 
-**Note that the position properties do not scale with the scale properties, but the origin properties do.**
+ - The position properties do not scale with the scale properties, but the origin properties do.
+ - The rotation properties are in clockwise degrees, and rotate around the origin.
+ - The scale properties are normalized, and scale from the origin.
 
 The values within a single property's data array can vary depending on the length:
  - **One item**: The only value in the array is the final value of the property.
