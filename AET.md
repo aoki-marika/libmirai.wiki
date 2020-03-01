@@ -1,44 +1,47 @@
 AET files are used within Project DIVA games to manage Auth 2D (the 2D subsystem) through a generic interface. This includes both layout and animations of [SCRs](https://github.com/aoki-marika/libmirai/wiki/spr#scr), among other things.
 
+As AET is directly tied to [Adobe After Effects](https://en.wikipedia.org/wiki/Adobe_After_Effects), the terminology for it is used within this document.
+
 # Name
 
-It's unclear what exactly AET stands for, but the "AE" likely refers to [Adobe After Effects](https://en.wikipedia.org/wiki/Adobe_After_Effects), as that seems to be what SEGA use to create these.
+The "AE" is almost guaranteed to stand for **A**fter **E**ffects, however the "T" is unknown, likely being related to the "P" in **A**fter **E**ffects **P**roject files.
 
 # Header
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Header size, self-inclusive |
-| `0x4` | `0x4` | Pointer to [Scenes](#scene) pointer table |
-| `0x8` | `0x4` | Pointer to [Scene](#scene) names pointer table |
-| `0xc` | `0x4` | Pointer to [Scene SCR Names](#scene-scr-names) array |
+| `0x4` | `0x4` | Pointer to [Compositions](#composition) pointer table |
+| `0x8` | `0x4` | Pointer to [Composition](#composition) names pointer table |
+| `0xc` | `0x4` | Pointer to [Composition SCR Names](#composition-scr-names) array |
 | `0x10` | `[0x0] - 0x10` | Padding |
-| `[0x0]` | `0x4` | Number of [Scenes](#scene) |
+| `[0x0]` | `0x4` | Number of [Compositions](#composition) |
 
-# Scene SCR Names
+# Composition SCR Names
 
-[Scenes](#scene) use a table of names to refer to the different [SCRs](https://github.com/aoki-marika/libmirai/wiki/spr#scr) that their child [Sprites](#sprite) use to define their contents, where each [Sprite](#sprite) refers to an index within this table.
+[Compositions](#composition) use a table of names to refer to the different [SCRs](https://github.com/aoki-marika/libmirai/wiki/spr#scr) that [Sprites](#sprite) within them use to define their contents, where each [Sprite](#sprite) refers to an index within this table.
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Pointer to first used name pointer table entry |
 | `0x4` | `0x4` | Pointer to last used name pointer table entry |
 
-# Scene
+# Composition
 
-Scenes are used to define a single, self-contained scene graph, such as a help screen or the title card animation within a PV.
+Compositions are used to define a self-contained timeline and set of [Layers](#layer).
+ - [Adobe After Effects User Guide](https://helpx.adobe.com/ca/after-effects/using/composition-basics.html)
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Animation timeline start frame number |
-| `0x4` | `0x4` | Animation timeline end frame number |
-| `0x8` | `0x4` | Animation timeline frame rate |
+| `0x0` | `0x4` | Timeline start frame number float |
+| `0x4` | `0x4` | Timeline end frame number float |
+| `0x8` | `0x4` | Timeline frames per second float |
 | `0xc` | `0x4` | Unknown float, typically `0` |
 | `0x10` | `0x4` | Width, in pixels |
 | `0x14` | `0x4` | Height, in pixels |
 | `0x18` | `0x4` | Padding |
-| `0x1c` | `0x4` | Number of [Node Groups](#node-group) |
-| `0x20` | `0x4` | Pointer to [Node Groups](#node-group) array |
+| `0x1c` | `0x4` | Number of [Layer Groups](#layer-group) |
+| `0x20` | `0x4` | Pointer to [Layer Groups](#layer-group) array |
 | `0x24` | `0x4` | Number of [Sprite Groups](#sprite-group) |
 | `0x28` | `0x4` | Pointer to [Sprite Group](#sprite-group) array |
 | `0x2c` | `0x5` | Padding |
@@ -51,71 +54,75 @@ Scenes are used to define a single, self-contained scene graph, such as a help s
     - `240` (3DS top and bottom screen height)
     - `720` (exclusive to PV lines)
 
-The animation timeline start and end frame numbers are used to describe the entire timeline of the Scene, of which [Nodes](#node) within the Scene then place their individual timelines on.
+# Layer Group
 
-# Node Group
-
-Node Groups are used to group [Nodes](#node) at the root of a [Scene](#scene).
+Layer Groups are used to group [Layers](#layer) at the root of a [Composition](#composition). It's not entirely clear what these are used for and they have no equivalent type in After Effects, all that is consistent is that the last Layer Group within a [Composition](#composition) contains every [Layer](#layer).
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Number of [Nodes](#node) |
-| `0x4` | `0x4` | Pointer to [Nodes](#node) array |
+| `0x0` | `0x4` | Number of [Layer](#layer) |
+| `0x4` | `0x4` | Pointer to [Layer](#layer) array |
 
-# Node
+# Layer
 
-Nodes are used to define the [scene graph](https://en.wikipedia.org/wiki/Scene_graph) and everything within it.
+Layers are used to define the contents of a [Composition](#composition).
+ - [Adobe After Effects User Guide](https://helpx.adobe.com/ca/after-effects/using/creating-layers.html)
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Name pointer |
-| `0x4` | `0x4` | Animation timeline start frame number |
-| `0x8` | `0x4` | Animation timeline end frame number |
+| `0x4` | `0x4` | Timeline start frame number float |
+| `0x8` | `0x4` | Timeline end frame number float |
 | `0xc` | `0x4` | Unknown float, whole numbers, typically `0.0` |
-| `0x10` | `0x4` | Animation timeline playback speed |
+| `0x10` | `0x4` | Timeline playback speed float |
 | `0x14` | `0x2` | Unknown, flags? |
 | `0x16` | `0x1` | Unknown, only ever `0x02` and `0x03` |
-| `0x17` | `0x1` | [Contents Type](#node-contents-type) |
+| `0x17` | `0x1` | [Type](#layer-type) |
 | `0x18` | `0x4` | Contents pointer |
-| `0x1c` | `0x4` | Parent Node pointer |
+| `0x1c` | `0x4` | Parent Layer pointer |
 | `0x20` | `0x4` | Number of [Markers](#marker) |
 | `0x24` | `0x4` | [Markers](#marker) array pointer |
-| `0x28` | `0x4` | [Properties](#node-properties) pointer |
+| `0x28` | `0x4` | [Properties](#layer-properties) pointer |
 | `0x2c` | `0x4` | Padding |
 
 The animation timeline frame numbers are relative to the containing [Scene's](#scene) timeline, including start frame and frame rate.
 
-## Node Contents Type
+## Layer Type
 
-Contents Types are used to define what a single [Node](#node) does, whether it be display a [Sprite Group](#sprite-group) or contain [Children](#node-children)
+Layer Types are used to define what a single [Layer](#layer) contains.
 
 | Value | Type |
 | --- | --- |
-| `0x01` | [Sprite Group](#sprite-group) |
-| `0x03` | [Node Children](#node-children) |
+| `0x01` | Footage, contains a [Sprite Group](#sprite-group) |
+| `0x03` | Null object, contains [Layer Children](#layer-children) |
 
-## Node Children
+## Layer Children
 
-[Nodes](#node) can contain children, in which case they use their parent's [Properties](#node-properties) as their base. For example, if a child has an opacity of `0.5`, and the parent has an opacity of `0.5`, then the child would be drawn at opacity `0.25`.
+[Layers](#node) can contain children if they are a null object, in which case the children use their parent's [Properties](#node-properties) as a base. For example, if a child has an opacity of `0.5`, and the parent has an opacity of `0.5`, then the child would be drawn at opacity `0.25`.
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Number of child [Nodes](#node) |
-| `0x4` | `0x4` | Child [Nodes](#node) array pointer |
+| `0x0` | `0x4` | Number of child [Layers](#layer) |
+| `0x4` | `0x4` | Child [Layers](#layer) array pointer |
 
-Children are drawn above their parent, and an array of children are drawn front to back (last child is drawn first.) Child positions are relative to their parent's origin, and scale is relative to their parent's scale.
+The draw order and rules are equivalent to that of After Effects:
+ - Children are drawn over their parent.
+ - Children are drawn from back to front, with the last child being drawn first, and the first child being drawn last.
+ - Child positions are relative to their parent's anchor point.
+ - Child scales are relative to their parent's scale.
 
-## Node Properties
+## Layer Properties
 
-Node Properties are used to define the different properties of a [Node](#node), such as position, rotation, etc., along with the animation frames for them.
+Layer Properties are used to contain the different temporal properties of a [Layer](#layer), and their keyframes or static values.
+ - [Adobe After Effects User Guide](https://helpx.adobe.com/after-effects/using/layer-properties.html-7e16a)
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Unknown, typically `0x03000000` |
-| `0x4` | `0x4` | Number of origin X values |
-| `0x8` | `0x4` | Origin X data array pointer |
-| `0xc` | `0x4` | Number of origin Y values |
-| `0x10` | `0x4` | Origin Y data array pointer |
+| `0x4` | `0x4` | Number of anchor point X values |
+| `0x8` | `0x4` | Anchor point X data array pointer |
+| `0xc` | `0x4` | Number of anchor point Y values |
+| `0x10` | `0x4` | Anchor point Y data array pointer |
 | `0x14` | `0x4` | Number of position X values |
 | `0x18` | `0x4` | Position X data array pointer |
 | `0x1c` | `0x4` | Number of position Y values |
@@ -130,9 +137,25 @@ Node Properties are used to define the different properties of a [Node](#node), 
 | `0x40` | `0x4` | Opacity data array pointer |
 | `0x44` | `0x4` | Unknown pointer, sometimes `0x00000000` |
 
- - The position properties do not scale with the scale properties, but the origin properties do.
- - The rotation properties are in clockwise degrees, and rotate around the origin.
- - The scale properties are normalized, and scale from the origin.
+The anchor point is used to define the base point, relative to the [Layer](#layer), for transforms. For example, the scale and rotation properties use the anchor point as the center point for their transforms.
+
+ - Scale is in percentage.
+ - Rotation is in clockwise degrees.
+
+Note that the anchor point is relative to the scale of the [Layer](#layer), but the position is in absolute pixels.
+
+---
+
+The values within a single property's data array can vary depending on the length:
+ - **One value**: The only value in the array is the final value of the property.
+ - **More than one item**: Where `array` is the given property's array, `l` is the number of values within said array, and `n` is any index within it:
+    - Note that `l` is the length described before the data array pointer, but in this case of there being more than one value, the data array is actually three times this length.
+
+| Index | Description |
+| --- | --- |
+| `n` | Frame number within the containing [Layer's](#layer) timeline at which Value `n` is set |
+| `l + (n * 2)` | Value `n` |
+| `l + (n * 2) + 1` | Unknown `n` |
 
 The values within a single property's data array can vary depending on the length:
  - **One item**: The only value in the array is the final value of the property.
@@ -150,11 +173,11 @@ The values within a single property's data array can vary depending on the lengt
 
 # Marker
 
-Markers are used within [Nodes](#node) to mark points or events within their animation timeline.
+Markers are used within [Layers](#layer) to mark points or events within their timeline.
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Frame number float, fraction is ignored |
+| `0x0` | `0x4` | Frame number float |
 | `0x4` | `0x4` | Name pointer |
 
 A Marker is almost always named one of the following:
