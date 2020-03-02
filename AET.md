@@ -60,8 +60,8 @@ Layer Groups are used to group [Layers](#layer) at the root of a [Composition](#
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Number of [Layer](#layer) |
-| `0x4` | `0x4` | Pointer to [Layer](#layer) array |
+| `0x0` | `0x4` | Number of [Layers](#layer) |
+| `0x4` | `0x4` | Pointer to [Layers](#layer) array |
 
 # Layer
 
@@ -78,14 +78,14 @@ Layers are used to define the contents of a [Composition](#composition).
 | `0x14` | `0x2` | Unknown, flags? |
 | `0x16` | `0x1` | Unknown, only ever `0x02` and `0x03` |
 | `0x17` | `0x1` | [Type](#layer-type) |
-| `0x18` | `0x4` | Contents pointer |
+| `0x18` | `0x4` | Source pointer |
 | `0x1c` | `0x4` | Parent Layer pointer |
 | `0x20` | `0x4` | Number of [Markers](#marker) |
 | `0x24` | `0x4` | [Markers](#marker) array pointer |
 | `0x28` | `0x4` | [Properties](#layer-properties) pointer |
 | `0x2c` | `0x4` | Padding |
 
-The animation timeline frame numbers are relative to the containing [Scene's](#scene) timeline, including start frame and frame rate.
+The animation timeline frame numbers are relative to the containing [Scene's](#scene) and the parent Layer's timelines, accounting for start frame and frame rate.
 
 ## Layer Type
 
@@ -93,12 +93,12 @@ Layer Types are used to define what a single [Layer](#layer) contains.
 
 | Value | Type |
 | --- | --- |
-| `0x01` | Footage, contains a [Sprite Group](#sprite-group) |
-| `0x03` | Null object, contains [Layer Children](#layer-children) |
+| `0x01` | Footage, sources a [Sprite Group](#sprite-group) |
+| `0x03` | Null object, sources [Layer Children](#layer-children) |
 
 ## Layer Children
 
-[Layers](#node) can contain children if they are a null object, in which case the children use their parent's [Properties](#node-properties) as a base. For example, if a child has an opacity of `0.5`, and the parent has an opacity of `0.5`, then the child would be drawn at opacity `0.25`.
+[Layers](#layer) can contain children if they are a null object, in which case the children use their parent's [Properties](#layer-properties) as a base. For example, if a child has an opacity of `0.5`, and the parent has an opacity of `0.5`, then the child would be drawn at opacity `0.25`.
 
 | Offset | Length | Description |
 | --- | --- | --- |
@@ -107,34 +107,26 @@ Layer Types are used to define what a single [Layer](#layer) contains.
 
 The draw order and rules are equivalent to that of After Effects:
  - Children are drawn over their parent.
- - Children are drawn from back to front, with the last child being drawn first, and the first child being drawn last.
- - Child positions are relative to their parent's anchor point.
- - Child scales are relative to their parent's scale.
+ - Children are drawn from back to front, with the last child being drawn on the bottom, and the first child being drawn on top.
+ - Child positions are relative to their parent's anchor point, but child anchor points are independent.
+ - Child scales, rotations, and opacities are relative to their parent's scale, rotation, and opacity, respectively.
 
 ## Layer Properties
 
-Layer Properties are used to contain the different temporal properties of a [Layer](#layer), and their keyframes or static values.
+Layer Properties are used to contain the different temporal properties of a [Layer](#layer) and their keyframes.
  - [Adobe After Effects User Guide](https://helpx.adobe.com/after-effects/using/layer-properties.html-7e16a)
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Unknown, typically `0x03000000` |
-| `0x4` | `0x4` | Number of anchor point X values |
-| `0x8` | `0x4` | Anchor point X data array pointer |
-| `0xc` | `0x4` | Number of anchor point Y values |
-| `0x10` | `0x4` | Anchor point Y data array pointer |
-| `0x14` | `0x4` | Number of position X values |
-| `0x18` | `0x4` | Position X data array pointer |
-| `0x1c` | `0x4` | Number of position Y values |
-| `0x20` | `0x4` | Position Y data array pointer |
-| `0x24` | `0x4` | Number of rotation values | 
-| `0x28` | `0x4` | Rotation data array pointer |
-| `0x2c` | `0x4` | Number of scale X values | 
-| `0x30` | `0x4` | Scale X data array pointer |
-| `0x34` | `0x4` | Number of scale Y values | 
-| `0x38` | `0x4` | Scale Y data array pointer |
-| `0x3c` | `0x4` | Number of opacity values | 
-| `0x40` | `0x4` | Opacity data array pointer |
+| `0x4` | `0x8` | Anchor point X [Keyframes](#layer-property-keyframes) |
+| `0xc` | `0x8` | Anchor point Y  [Keyframes](#layer-property-keyframes) |
+| `0x14` | `0x8` | Position X [Keyframes](#layer-property-keyframes) |
+| `0x1c` | `0x8` | Position Y [Keyframes](#layer-property-keyframes) |
+| `0x24` | `0x8` | Rotation [Keyframes](#layer-property-keyframes) | 
+| `0x2c` | `0x8` | Scale X [Keyframes](#layer-property-keyframes) | 
+| `0x34` | `0x8` | Scale Y [Keyframes](#layer-property-keyframes) | 
+| `0x3c` | `0x8` | Opacity [Keyframes](#layer-property-keyframes) | 
 | `0x44` | `0x4` | Unknown pointer, sometimes `0x00000000` |
 
 The anchor point is used to define the base point, relative to the [Layer](#layer), for transforms. For example, the scale and rotation properties use the anchor point as the center point for their transforms.
@@ -142,34 +134,36 @@ The anchor point is used to define the base point, relative to the [Layer](#laye
  - Scale is in percentage.
  - Rotation is in clockwise degrees.
 
-Note that the anchor point is relative to the scale of the [Layer](#layer), but the position is in absolute pixels.
+Note that the anchor point is relative to the scale of the [Layer](#layer), but the position is in absolute pixels with a top-left origin within the containing [Composition](#composition).
 
----
+### Layer Property Keyframes
 
-The values within a single property's data array can vary depending on the length:
- - **One value**: The only value in the array is the final value of the property.
- - **More than one item**: Where `array` is the given property's array, `l` is the number of values within said array, and `n` is any index within it:
-    - Note that `l` is the length described before the data array pointer, but in this case of there being more than one value, the data array is actually three times this length.
+Keyframes are used to define different values within a single [Layer's](#layer) timeline that are interpolated between over time to create animations.
+ - [Adobe After Effects User Guide](https://helpx.adobe.com/ca/after-effects/using/setting-selecting-deleting-keyframes.html)
 
-| Index | Description |
-| --- | --- |
-| `n` | Frame number within the containing [Layer's](#layer) timeline at which Value `n` is set |
-| `l + (n * 2)` | Value `n` |
-| `l + (n * 2) + 1` | Unknown `n` |
+| Offset | Length | Description |
+| --- | --- | --- |
+| `0x0` | `0x4` | Number of keyframes |
+| `0x4` | `0x4` | Keyframes array pointer |
 
-The values within a single property's data array can vary depending on the length:
- - **One item**: The only value in the array is the final value of the property.
- - **More than one item**: Where `array` is a given property's array, `l` is the number of values within said array, and `n` is any index within it:
-    - Note that `l` is the length described before the data array pointer, but in this case of there being more than one value, the data array is actually three times this length.
-    - Note that the frame number is relative to the containing [Node's](#node) timeline.
+The contents of the array varies depending on the number of keyframes:
+ - **One keyframe**: The array is a single float, defining the constant value of the property, and it does not animate.
+ - **More than one keyframe**: The array first contains an array of floats defining the frame numbers at which each keyframe occurs, then another array afterwards defines the values.
+    - Where `l` is the number of keyframes at `0x0`:
 
-| Index | Description |
-| --- | --- |
-| `n` | Frame number at which Value `n` is set. |
-| `l + (n * 2)` | Value `n` |
-| `l + (n * 2) + 1` | Unknown `n` |
+| Offset | Length | Description |
+| --- | --- | --- |
+| `0x0` | `l * 0x4` | Keyframe frame number floats |
+| `l * 0x4` | `l * 0x8` | Keyframe value floats |
 
- - These are the only two cases as a property **never** has zero values.
+The value array contains two floats per entry:
+
+| Offset | Length | Description |
+| --- | --- | --- |
+| `0x0` | `0x4` | Value float |
+| `0x4` | `0x4` | Unknown float |
+
+The second float likely determines the interpolation curve of the keyframe, but it is unclear how.
 
 # Marker
 
@@ -199,7 +193,7 @@ A Marker is almost always named one of the following:
 
 The remaining markers have either empty or broken names from invalid pointers (e.g. `\211\346\226ʃM\203C\203Y` and `\210ȑO\202̃T\203F\201[\203H\210ʒU`.) It is unclear whether libmirai is reading this incorrectly, or if the names are simply broken.
 
-Note that the frame number is relative to the containing [Node's](#node) timeline.
+Note that the frame number is relative to the containing [Layer's](#layer) timeline.
 
 # Sprite Group
 
@@ -217,7 +211,7 @@ As the name implies, Sprite Groups are used to group [Sprites](#sprite). These v
 
 # Sprite
 
-Sprites are used to describe an [SCR](https://github.com/aoki-marika/libmirai/wiki/spr#scr) that can be drawn by a [Node](#node).
+Sprites are used to describe an [SCR](https://github.com/aoki-marika/libmirai/wiki/spr#scr) that can be drawn to the screen.
 
 | Offset | Length | Description |
 | --- | --- | --- |
@@ -226,4 +220,4 @@ Sprites are used to describe an [SCR](https://github.com/aoki-marika/libmirai/wi
 | `0xc` | `0x4` | Unknown float, always `1.0` |
 | `0x10` | `0x4` | Unknown float, always `1.0` |
 
-Occasionally the [SCR](https://github.com/aoki-marika/libmirai/wiki/spr#scr) name index will point to the last name within the containing [Scene](#scene), which is always ` `.
+Occasionally the [SCR](https://github.com/aoki-marika/libmirai/wiki/spr#scr) name index will point to the last name within the containing [Scene](#scene), which is always ` `, so Sprites can sometimes be null.
