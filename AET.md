@@ -74,7 +74,7 @@ Layers are used to define the contents of a [Composition](#composition).
 | `0x4` | `0x4` | Timeline start frame number float |
 | `0x8` | `0x4` | Timeline end frame number float |
 | `0xc` | `0x4` | Unknown float, whole numbers, typically `0.0` |
-| `0x10` | `0x4` | Timeline playback speed float |
+| `0x10` | `0x4` | Timeline speed percentage float |
 | `0x14` | `0x2` | Unknown, flags? |
 | `0x16` | `0x1` | Unknown, only ever `0x02` and `0x03` |
 | `0x17` | `0x1` | [Type](#layer-type) |
@@ -118,7 +118,10 @@ Layer Properties are used to contain the different temporal properties of a [Lay
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `0x4` | Unknown, typically `0x03000000` |
+| `0x0` | `0x1` | [Blend Mode](#layer-blend-mode) |
+| `0x1` | `0x1` | Unknown; `0x00` or `0x01`, typically `0x00` |
+| `0x2` | `0x1` | Unknown; `0x00` or `0x01`, typically `0x00` |
+| `0x3` | `0x1` | Padding |
 | `0x4` | `0x8` | Anchor point X [Keyframes](#layer-property-keyframes) |
 | `0xc` | `0x8` | Anchor point Y  [Keyframes](#layer-property-keyframes) |
 | `0x14` | `0x8` | Position X [Keyframes](#layer-property-keyframes) |
@@ -135,6 +138,18 @@ The anchor point is used to define the base point, relative to the [Layer](#laye
  - Rotation is in clockwise degrees.
 
 Note that the anchor point is relative to the scale of the [Layer](#layer), but the position is in absolute pixels with a top-left origin within the containing [Composition](#composition).
+
+### Layer Blend Mode
+
+Blend modes define how a [Layer's](#layer) colours blend with colours behind it when being drawn.
+ - [Adobe After Effects User Guide](https://helpx.adobe.com/ca/after-effects/using/blending-modes-layer-styles.html)
+
+| Value | Type |
+| --- | --- |
+| `0x03` | Normal |
+| `0x05` | Add |
+| `0x06` | Unknown, only seen in `aet_pv003.bin` and `aet_pv072.bin` |
+| `0x0b` | Unknown, only seen in `aet_song.bin` |
 
 ### Layer Property Keyframes
 
@@ -153,8 +168,8 @@ The contents of the array varies depending on the number of keyframes:
 
 | Offset | Length | Description |
 | --- | --- | --- |
-| `0x0` | `l * 0x4` | Keyframe frame number floats |
-| `l * 0x4` | `l * 0x8` | Keyframe value floats |
+| `0x0` | `l * 0x4` | Keyframe frame number floats array |
+| `l * 0x4` | `l * 0x8` | Keyframe value floats array |
 
 The value array contains two floats per entry:
 
