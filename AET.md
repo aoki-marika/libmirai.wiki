@@ -40,8 +40,8 @@ Compositions are used to define a self-contained timeline and set of [Layers](#l
 | `0x10` | `0x4` | Width, in pixels |
 | `0x14` | `0x4` | Height, in pixels |
 | `0x18` | `0x4` | Padding |
-| `0x1c` | `0x4` | Number of [Layer Groups](#layer-group) |
-| `0x20` | `0x4` | Pointer to [Layer Groups](#layer-group) array |
+| `0x1c` | `0x4` | Number of [Layer Levels](#layer-level) |
+| `0x20` | `0x4` | Pointer to [Layer Levels](#layer-level) array |
 | `0x24` | `0x4` | Number of [Sprite Groups](#sprite-group) |
 | `0x28` | `0x4` | Pointer to [Sprite Group](#sprite-group) array |
 | `0x2c` | `0x5` | Padding |
@@ -54,14 +54,20 @@ Compositions are used to define a self-contained timeline and set of [Layers](#l
     - `240` (3DS top and bottom screen height)
     - `720` (exclusive to PV lines)
 
-# Layer Group
+# Layer Level
 
-Layer Groups are used to group [Layers](#layer) at the root of a [Composition](#composition). It's not entirely clear what these are used for and they have no equivalent type in After Effects, all that is consistent is that the last Layer Group within a [Composition](#composition) contains every [Layer](#layer).
+Layer Levels are used to define a single "level" of [Layers](#layer), which [Layers](#layer) in other Layer Levels use as their [Layer Children](#layer-children).
 
 | Offset | Length | Description |
 | --- | --- | --- |
 | `0x0` | `0x4` | Number of [Layers](#layer) |
 | `0x4` | `0x4` | Pointer to [Layers](#layer) array |
+
+It's not entirely clear why Layer Levels exist, and reading them can be quite cumbersome. The process is detailed below:
+ - Read each Layer Level's [Layers](#layer), storing their file pointer alongside them.
+ - Read each [Layer's](#layer) [Layer Children](#layer-children), but instead of reading the [Layers](#layer) directly, match the pointer to the child to a [Layer](#layer) from one of the previously read Layer Level's [Layers](#layer).
+
+It is of course also possible to instead directly read the [Layer Children](#layer-children), but this drastically increases the read time, as many [Layers](#layer) are read upwards of hundreds of times over. When using the above method, each [Layer](#layer) is only read once, and references are used instead of copies.
 
 # Layer
 
