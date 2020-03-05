@@ -93,6 +93,8 @@ Layers are used to define the contents of a [Composition](#composition).
 
 The animation timeline frame numbers are relative to the containing [Scene's](#scene) and the parent Layer's timelines, accounting for start frame and frame rate.
 
+Pointer `0x1c` *does* point to a (seemingly) parent Layer, but it is rarely assigned. Using this parent Layer exclusively breaks layout and timelines. It seems to be better and more consistent to only use the [Layer Children](#layer-children).
+
 ## Layer Type
 
 Layer Types are used to define what a single [Layer](#layer) contains.
