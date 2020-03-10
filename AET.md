@@ -85,15 +85,13 @@ Layers are used to define the contents of a [Composition](#composition).
 | `0x16` | `0x1` | Unknown, only ever `0x02` and `0x03` |
 | `0x17` | `0x1` | [Type](#layer-type) |
 | `0x18` | `0x4` | Source pointer |
-| `0x1c` | `0x4` | Parent Layer pointer |
+| `0x1c` | `0x4` | Unknown Layer pointer |
 | `0x20` | `0x4` | Number of [Markers](#marker) |
 | `0x24` | `0x4` | [Markers](#marker) array pointer |
 | `0x28` | `0x4` | [Properties](#layer-properties) pointer |
 | `0x2c` | `0x4` | Padding |
 
 The animation timeline frame numbers are relative to the containing [Scene's](#scene) and the parent Layer's timelines, accounting for start frame and frame rate.
-
-Pointer `0x1c` *does* point to a (seemingly) parent Layer, but it is rarely assigned. Using this parent Layer exclusively breaks layout and timelines. It seems to be better and more consistent to only use the [Layer Children](#layer-children).
 
 ## Layer Type
 
